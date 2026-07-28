@@ -13,5 +13,14 @@ CHIP RAM8 {
     OUT out[16];
 
     PARTS:
-    //// Replace this comment with your code.
+    DMux8Way(in = load, sel= address, a= R0, b= R1, c= R2, d= R3, e= R4, f= R5, g= R6, h= R7);
+    Register(in = in, load = R0, out = aout);
+    Register(in = in, load = R1, out = bout);
+    Register(in = in, load = R2, out = cout);
+    Register(in = in, load = R3, out = dout);
+    Register(in = in, load = R4, out = eout);
+    Register(in = in, load = R5, out = fout);
+    Register(in = in, load = R6, out = gout);
+    Register(in = in, load = R7, out = hout);    
+    Mux8Way16(a = aout, b = bout, c = cout, d = dout, e = eout, f = fout, g = gout, h = hout, sel = address, out = out);
 }
