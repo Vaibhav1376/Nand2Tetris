@@ -32,5 +32,66 @@ CHIP CPU {
         pc[15];          // address of next instruction
 
     PARTS:
-	//// Replace this comment with your code.
+    //Step 1 — Create A and D registers
+
+    // A Register, A has 2 choice 1st is A instruction, 2nd is alu output (C instruction), so we will use mux to select between them
+    // so to select between A and ALU output Sel = 
+    // lets make A.load first, it tell us wheather to load the value of in A register or not
+
+    // A.Load = (NOT(instruction[15] OR (instruction[15] AND instruction[5]))
+    
+    Not(in= instruction[15], out= notout);
+    And(a= instruction[15], b= instruction[5], out= andout);
+    Or(a= notout, b= andout, out= alout);
+
+    Mux16(a= instruction[0..15], b= aluoutput, sel= instruction[15], out= mux1out);
+    ARegister(in= mux1out, load= alout, out= aout);  // built-in A register
+
+    And(a= instruction[15], b= instruction[4], out= dload);
+    DRegister(in= aluoutput, load= dload, out= dout); // built-in D register
+
+    //Step 2 — Build the ALU inputs
+
+    Mux16(a= aout, b= inM, sel= instruction[12], out= mux2out); 
+
+    //Step 3 — Connect the ALU control bits
+
+    ALU(x= dout, y= mux2out, zx= instruction[11], nx= instruction[10], zy= instruction[9], ny= instruction[8], f= instruction[7], no= instruction[6], out= aluoutput, out= outM, zr= zrout, ng= ngrout);
+
+    
+    //Step 4 — Build writeM
+    // M destination → tell Memory to write
+    // M = instruction[3]
+
+    And(a=instruction[15], b=instruction[3], out=writeM);
+
+    //Step 5 — Build addressM
+    // A register → address of Memory
+
+    Or16(a=aout, b=false, out[0..14]=addressM);
+
+    //Step 6 — Build jump logic
+    
+    Not(in= zrout, out= notzrout); // JNE
+    Not(in= ngrout, out= notngrout); // JGE
+    Or(a= zrout, b= ngrout, out= jle);  // JLE
+    And(a= notzrout, b= notngrout, out= jgt); //JGT = 001
+    
+    Mux(a= false, b= jgt, sel= instruction[0], out= pout);
+    Mux(a= zrout, b= notngrout, sel= instruction[0], out= qout);
+    Mux(a= ngrout, b= notzrout, sel= instruction[0], out= rout);
+    Mux(a= jle, b= true, sel= instruction[0], out= sout);
+    Mux(a= pout, b= qout, sel= instruction[1], out= tout);
+    Mux(a= rout, b= sout, sel= instruction[1], out= uout);
+    Mux(a= tout, b= uout, sel= instruction[2], out= vout);
+    And(a= instruction[15], b= vout, out= jump);
+
+    //Step 7 — Build PC
+
+    PC(in=pcregister, load=true, inc=false, reset=false, out=pcout);
+    Inc16(in=pcout, out=pcplus);
+    Mux16(a=pcplus, b=aout, sel=jump, out=nextpc);
+    Mux16(a=nextpc, b=false, sel=reset, out=pcregister);
+    Or16(a=pcout, b=false, out[0..14]=pc);
+
 }

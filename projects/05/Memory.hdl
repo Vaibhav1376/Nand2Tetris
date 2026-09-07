@@ -25,5 +25,15 @@ CHIP Memory {
     OUT out[16];
 
     PARTS:
-	//// Replace this comment with your code.
+	Not(in= address[14], out= notout);
+    And(a= load, b= notout, out= yesram);
+    RAM16K(in= in, load= yesram, address= address[0..13], out= ramout);
+
+    Not(in= address[13], out= okout);
+    And(a= address[14], b= okout, out= firstout);
+    And(a= load, b= firstout, out= finalout);
+    Screen(in= in, load= finalout, address= address[0..12], out= screenout);
+    
+	Keyboard(out= keyboardout);
+    Mux4Way16(a=ramout, b=ramout, c=screenout, d=keyboardout, sel[0]=address[13], sel[1]=address[14], out=out);
 }
